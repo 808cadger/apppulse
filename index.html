@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#00d4aa">
+<link rel="manifest" href="manifest.json">
+<title>AppPulse</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --teal: #00d4aa;
+    --dark: #080d12;
+    --card: #0e1620;
+    --card2: #111c28;
+    --text: #e0f0f0;
+    --muted: #5a7a8a;
+    --red: #ff4e6a;
+    --green: #00d4aa;
+    --yellow: #ffd166;
+    --blue: #4fc3f7;
+  }
+  body { background: var(--dark); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+  nav { background: var(--card); padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #ffffff08; position: sticky; top: 0; z-index: 10; }
+  .logo { font-size: 1.4rem; font-weight: 800; color: var(--teal); letter-spacing: -0.5px; }
+  .logo span { color: var(--text); }
+  .live-badge { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--muted); }
+  .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(0.8)} }
+
+  .filter-bar { display: flex; gap: 8px; padding: 14px 20px; overflow-x: auto; scrollbar-width: none; }
+  .filter-bar::-webkit-scrollbar { display: none; }
+  .filter-btn { background: var(--card); border: 1px solid #ffffff10; color: var(--muted); padding: 7px 16px; border-radius: 20px; font-size: 0.8rem; white-space: nowrap; cursor: pointer; transition: all .2s; }
+  .filter-btn.active { background: var(--teal); color: #000; border-color: var(--teal); font-weight: 700; }
+
+  .page { padding: 0 16px 80px; max-width: 480px; margin: 0 auto; }
+
+  /* HERO STATS */
+  .stats-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin: 14px 0; }
+  .stat-card { background: var(--card); border: 1px solid #ffffff08; border-radius: 14px; padding: 14px 10px; text-align: center; }
+  .stat-card .val { font-size: 1.4rem; font-weight: 900; }
+  .stat-card .val.up { color: var(--teal); }
+  .stat-card .val.down { color: var(--red); }
+  .stat-card .lbl { font-size: 0.7rem; color: var(--muted); margin-top: 3px; }
+
+  /* PULSE CARD */
+  .section-label { font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin: 18px 0 10px; }
+  .pulse-card { background: var(--card); border: 1px solid #ffffff08; border-radius: 16px; padding: 14px; margin-bottom: 10px; cursor: pointer; transition: all .2s; }
+  .pulse-card:hover { border-color: var(--teal); background: var(--card2); }
+  .pulse-top { display: flex; align-items: center; gap: 12px; }
+  .app-icon { width: 48px; height: 48px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; }
+  .pulse-info { flex: 1; min-width: 0; }
+  .pulse-info h3 { font-size: 0.92rem; font-weight: 700; }
+  .pulse-info .cat { font-size: 0.75rem; color: var(--muted); }
+  .pulse-right { text-align: right; }
+  .pulse-score { font-size: 1.3rem; font-weight: 900; }
+  .pulse-change { font-size: 0.75rem; margin-top: 2px; }
+  .up { color: var(--teal); }
+  .down { color: var(--red); }
+  .flat { color: var(--muted); }
+
+  /* MINI CHART */
+  .mini-chart { margin-top: 12px; }
+  .chart-bars { display: flex; align-items: flex-end; gap: 3px; height: 36px; }
+  .bar { flex: 1; border-radius: 3px 3px 0 0; transition: height .3s; }
+  .chart-labels { display: flex; justify-content: space-between; margin-top: 4px; }
+  .chart-labels span { font-size: 0.65rem; color: var(--muted); }
+
+  /* TAGS */
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .tag { font-size: 0.7rem; padding: 3px 10px; border-radius: 8px; font-weight: 600; }
+  .tag.trending { background: #ff4e6a22; color: var(--red); }
+  .tag.rising { background: #00d4aa22; color: var(--teal); }
+  .tag.new { background: #ffd16622; color: var(--yellow); }
+  .tag.stable { background: #4fc3f722; color: var(--blue); }
+
+  /* MOVERS */
+  .mover-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #ffffff06; }
+  .mover-row:last-child { border-bottom: none; }
+  .rank { width: 28px; font-size: 0.85rem; font-weight: 700; color: var(--muted); text-align: center; }
+  .mover-info { flex: 1; }
+  .mover-info h4 { font-size: 0.88rem; font-weight: 700; }
+  .mover-info span { font-size: 0.75rem; color: var(--muted); }
+  .mover-stat { font-size: 0.85rem; font-weight: 700; }
+  .arrow { font-size: 1rem; margin-right: 4px; }
+
+  /* BOTTOM NAV */
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid #ffffff08; display: flex; padding: 8px 0 12px; max-width: 480px; margin: 0 auto; }
+  .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: none; color: var(--muted); cursor: pointer; font-size: 0.7rem; transition: color .2s; }
+  .nav-btn .icon { font-size: 1.3rem; }
+  .nav-btn.active { color: var(--teal); }
+
+  .subpage { display: none; }
+  .subpage.active { display: block; }
+
+  /* DETAIL */
+  .detail-hero { background: var(--card); border-radius: 16px; padding: 20px; margin-bottom: 14px; text-align: center; }
+  .detail-hero .big-icon { font-size: 3.5rem; margin-bottom: 10px; }
+  .detail-hero h2 { font-size: 1.4rem; font-weight: 800; }
+  .detail-hero p { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+  .detail-score { font-size: 3rem; font-weight: 900; color: var(--teal); margin: 10px 0 0; }
+  .detail-score small { font-size: 1rem; color: var(--muted); }
+  .metric-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 10px; margin-bottom: 14px; }
+  .metric-card { background: var(--card); border-radius: 14px; padding: 14px; }
+  .metric-card .m-label { font-size: 0.75rem; color: var(--muted); margin-bottom: 6px; }
+  .metric-card .m-val { font-size: 1.2rem; font-weight: 800; }
+  .back-btn { background: var(--card); border: 1px solid var(--teal); color: var(--teal); padding: 12px; border-radius: 12px; width: 100%; font-size: 0.9rem; font-weight: 700; cursor: pointer; margin-bottom: 20px; }
+
+  .pulse-bar-wrap { background: #ffffff0a; border-radius: 4px; height: 6px; overflow: hidden; margin-top: 8px; }
+  .pulse-bar { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--teal), #00a88a); }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">App<span>Pulse</span></div>
+  <div class="live-badge"><div class="pulse-dot"></div> LIVE</div>
+</nav>
+
+<div style="position:fixed;bottom:0;left:0;right:0;z-index:20;max-width:480px;margin:0 auto">
+<div class="bottom-nav">
+  <button class="nav-btn active" onclick="showTab('trending')"><span class="icon">🔥</span>Trending</button>
+  <button class="nav-btn" onclick="showTab('movers')"><span class="icon">📈</span>Movers</button>
+  <button class="nav-btn" onclick="showTab('watchlist')"><span class="icon">⭐</span>Watchlist</button>
+</div>
+</div>
+
+<div class="page">
+
+  <!-- TRENDING TAB -->
+  <div class="subpage active" id="tab-trending">
+    <div class="stats-row">
+      <div class="stat-card"><div class="val up">+2.4k</div><div class="lbl">New installs today</div></div>
+      <div class="stat-card"><div class="val up">847</div><div class="lbl">Apps tracked</div></div>
+      <div class="stat-card"><div class="val down">12</div><div class="lbl">Dropped out</div></div>
+    </div>
+
+    <div class="filter-bar">
+      <button class="filter-btn active" onclick="filterCards(this,'all')">All</button>
+      <button class="filter-btn" onclick="filterCards(this,'productivity')">Productivity</button>
+      <button class="filter-btn" onclick="filterCards(this,'creative')">Creative</button>
+      <button class="filter-btn" onclick="filterCards(this,'health')">Health</button>
+      <button class="filter-btn" onclick="filterCards(this,'social')">Social</button>
+    </div>
+
+    <div class="section-label">🔥 Hottest Right Now</div>
+    <div id="pulseList"></div>
+  </div>
+
+  <!-- MOVERS TAB -->
+  <div class="subpage" id="tab-movers">
+    <div class="section-label" style="margin-top:16px">🚀 Biggest Risers This Week</div>
+    <div class="pulse-card">
+      <div id="risersList"></div>
+    </div>
+    <div class="section-label">📉 Biggest Drops</div>
+    <div class="pulse-card">
+      <div id="dropsList"></div>
+    </div>
+  </div>
+
+  <!-- WATCHLIST TAB -->
+  <div class="subpage" id="tab-watchlist">
+    <div class="section-label" style="margin-top:16px">⭐ Your Watchlist</div>
+    <div id="watchlistContent"></div>
+  </div>
+
+  <!-- DETAIL VIEW -->
+  <div class="subpage" id="tab-detail">
+    <button class="back-btn" onclick="goBack()">← Back</button>
+    <div id="detailContent"></div>
+  </div>
+
+</div>
+
+<script>
+const APPS = [
+  { name:'CapCut', icon:'🎬', bg:'#2a1a1a', cat:'creative', score:96, change:+8, tags:['trending','rising'], installs:'4.2M/day', rating:4.8, reviews:892000, week:[60,65,70,72,80,90,96] },
+  { name:'Notion', icon:'📝', bg:'#1a1a2e', cat:'productivity', score:91, change:+3, tags:['stable'], installs:'1.8M/day', rating:4.7, reviews:441000, week:[85,86,87,88,89,90,91] },
+  { name:'Headspace', icon:'🧘', bg:'#2a1a2a', cat:'health', score:90, change:+5, tags:['rising'], installs:'920k/day', rating:4.8, reviews:310000, week:[80,82,83,85,87,89,90] },
+  { name:'Discord', icon:'🎮', bg:'#1a1a2e', cat:'social', score:92, change:+1, tags:['stable'], installs:'2.1M/day', rating:4.6, reviews:720000, week:[90,90,91,91,92,92,92] },
+  { name:'Duolingo', icon:'🦜', bg:'#1a2a1a', cat:'learning', score:89, change:-2, tags:['stable'], installs:'1.4M/day', rating:4.7, reviews:600000, week:[91,91,90,90,90,89,89] },
+  { name:'BeReal', icon:'📸', bg:'#1e2a1a', cat:'social', score:72, change:-6, tags:['trending'], installs:'380k/day', rating:4.2, reviews:95000, week:[80,79,78,76,75,74,72] },
+  { name:'Procreate', icon:'🎨', bg:'#1a2a1e', cat:'creative', score:94, change:+2, tags:['stable','rising'], installs:'510k/day', rating:4.9, reviews:280000, week:[90,91,92,92,93,93,94] },
+  { name:'YNAB', icon:'💵', bg:'#1a2a1a', cat:'finance', score:88, change:+4, tags:['rising'], installs:'290k/day', rating:4.8, reviews:180000, week:[82,83,84,85,86,87,88] },
+  { name:'Strava', icon:'🏃', bg:'#2a1a1a', cat:'health', score:87, change:0, tags:['stable'], installs:'670k/day', rating:4.6, reviews:390000, week:[87,87,87,87,87,87,87] },
+  { name:'Obsidian', icon:'💎', bg:'#1a1a2e', cat:'productivity', score:85, change:+6, tags:['rising','new'], installs:'210k/day', rating:4.7, reviews:95000, week:[74,76,78,80,82,84,85] },
+];
+
+let watchlist = new Set();
+let currentFilter = 'all';
+let previousTab = 'trending';
+
+function showTab(id) {
+  document.querySelectorAll('.subpage').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (id === 'watchlist') renderWatchlist();
+}
+
+function filterCards(btn, cat) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentFilter = cat;
+  renderPulseList();
+}
+
+function renderPulseList() {
+  const apps = currentFilter === 'all' ? APPS : APPS.filter(a => a.cat === currentFilter);
+  const sorted = [...apps].sort((a,b) => b.score - a.score);
+  document.getElementById('pulseList').innerHTML = sorted.map((app, i) => `
+    <div class="pulse-card" onclick="openDetail('${app.name}')">
+      <div class="pulse-top">
+        <div class="app-icon" style="background:${app.bg}">${app.icon}</div>
+        <div class="pulse-info">
+          <h3>${app.name}</h3>
+          <div class="cat">${capitalize(app.cat)}</div>
+        </div>
+        <div class="pulse-right">
+          <div class="pulse-score ${app.change>0?'up':app.change<0?'down':'flat'}">${app.score}</div>
+          <div class="pulse-change ${app.change>0?'up':app.change<0?'down':'flat'}">${app.change>0?'▲+'+app.change:app.change<0?'▼'+app.change:'— flat'}</div>
+        </div>
+      </div>
+      <div class="pulse-bar-wrap"><div class="pulse-bar" style="width:${app.score}%"></div></div>
+      <div class="mini-chart">
+        <div class="chart-bars">${app.week.map(v => `<div class="bar" style="height:${(v/100)*36}px;background:${app.change>=0?'var(--teal)':'var(--red)'}55"></div>`).join('')}</div>
+        <div class="chart-labels"><span>7d ago</span><span>today</span></div>
+      </div>
+      <div class="tags">${app.tags.map(t=>`<span class="tag ${t}">${t}</span>`).join('')}<span style="margin-left:auto;font-size:0.75rem;color:var(--muted)">${app.installs} installs</span></div>
+    </div>
+  `).join('');
+}
+
+function renderMovers() {
+  const risers = [...APPS].filter(a=>a.change>0).sort((a,b)=>b.change-a.change).slice(0,5);
+  const drops = [...APPS].filter(a=>a.change<0).sort((a,b)=>a.change-b.change).slice(0,5);
+
+  document.getElementById('risersList').innerHTML = risers.map((app, i) => `
+    <div class="mover-row">
+      <div class="rank">${i+1}</div>
+      <div class="app-icon" style="background:${app.bg};width:36px;height:36px;font-size:1.1rem;border-radius:8px">${app.icon}</div>
+      <div class="mover-info"><h4>${app.name}</h4><span>${capitalize(app.cat)}</span></div>
+      <div class="mover-stat up"><span class="arrow">▲</span>+${app.change}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('dropsList').innerHTML = drops.map((app, i) => `
+    <div class="mover-row">
+      <div class="rank">${i+1}</div>
+      <div class="app-icon" style="background:${app.bg};width:36px;height:36px;font-size:1.1rem;border-radius:8px">${app.icon}</div>
+      <div class="mover-info"><h4>${app.name}</h4><span>${capitalize(app.cat)}</span></div>
+      <div class="mover-stat down"><span class="arrow">▼</span>${app.change}</div>
+    </div>
+  `).join('');
+}
+
+function renderWatchlist() {
+  const el = document.getElementById('watchlistContent');
+  if (watchlist.size === 0) {
+    el.innerHTML = '<div style="text-align:center;padding:60px 20px;color:var(--muted)"><div style="font-size:3rem;margin-bottom:12px">⭐</div><p>Tap any app to add it<br>to your watchlist</p></div>';
+    return;
+  }
+  const apps = APPS.filter(a => watchlist.has(a.name));
+  el.innerHTML = apps.map(app => `
+    <div class="pulse-card" onclick="openDetail('${app.name}')">
+      <div class="pulse-top">
+        <div class="app-icon" style="background:${app.bg}">${app.icon}</div>
+        <div class="pulse-info"><h3>${app.name}</h3><div class="cat">${capitalize(app.cat)}</div></div>
+        <div class="pulse-right">
+          <div class="pulse-score ${app.change>0?'up':app.change<0?'down':'flat'}">${app.score}</div>
+          <div class="pulse-change ${app.change>0?'up':app.change<0?'down':'flat'}">${app.change>0?'▲+'+app.change:app.change<0?'▼'+app.change:'— flat'}</div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openDetail(name) {
+  const app = APPS.find(a => a.name === name);
+  previousTab = document.querySelector('.subpage.active').id.replace('tab-','');
+  document.querySelectorAll('.subpage').forEach(s => s.classList.remove('active'));
+  document.getElementById('tab-detail').classList.add('active');
+
+  const inWatch = watchlist.has(name);
+  document.getElementById('detailContent').innerHTML = `
+    <div class="detail-hero">
+      <div class="big-icon">${app.icon}</div>
+      <h2>${app.name}</h2>
+      <p>${capitalize(app.cat)}</p>
+      <div class="detail-score">${app.score}<small>/100</small></div>
+      <div style="font-size:0.85rem;margin-top:4px" class="${app.change>0?'up':app.change<0?'down':'flat'}">${app.change>0?'▲ Up '+app.change+' pts this week':app.change<0?'▼ Down '+Math.abs(app.change)+' pts this week':'Holding steady'}</div>
+      <button onclick="toggleWatch('${name}',this)" style="margin-top:14px;background:${inWatch?'var(--teal)':'var(--card2)'};color:${inWatch?'#000':'var(--teal)'};border:1px solid var(--teal);padding:8px 20px;border-radius:10px;font-weight:700;cursor:pointer;font-size:0.85rem">${inWatch?'★ Watching':'☆ Add to Watchlist'}</button>
+    </div>
+    <div class="metric-grid">
+      <div class="metric-card"><div class="m-label">Daily Installs</div><div class="m-val up">${app.installs}</div></div>
+      <div class="metric-card"><div class="m-label">App Rating</div><div class="m-val">★ ${app.rating}</div></div>
+      <div class="metric-card"><div class="m-label">Reviews</div><div class="m-val">${(app.reviews/1000).toFixed(0)}k</div></div>
+      <div class="metric-card"><div class="m-label">Category Rank</div><div class="m-val">#${APPS.filter(a=>a.cat===app.cat).sort((a,b)=>b.score-a.score).findIndex(a=>a.name===name)+1}</div></div>
+    </div>
+    <div class="section-label">7-Day Pulse Chart</div>
+    <div class="pulse-card">
+      <div class="chart-bars" style="height:80px">${app.week.map(v=>`<div class="bar" style="height:${(v/100)*80}px;background:${app.change>=0?'var(--teal)':'var(--red)'}88"></div>`).join('')}</div>
+      <div class="chart-labels"><span>7d ago</span><span>today</span></div>
+    </div>
+  `;
+}
+
+function toggleWatch(name, btn) {
+  if (watchlist.has(name)) {
+    watchlist.delete(name);
+    btn.textContent = '☆ Add to Watchlist';
+    btn.style.background = 'var(--card2)';
+    btn.style.color = 'var(--teal)';
+  } else {
+    watchlist.add(name);
+    btn.textContent = '★ Watching';
+    btn.style.background = 'var(--teal)';
+    btn.style.color = '#000';
+  }
+}
+
+function goBack() {
+  document.getElementById('tab-detail').classList.remove('active');
+  document.getElementById('tab-' + previousTab).classList.add('active');
+  if (previousTab === 'watchlist') renderWatchlist();
+}
+
+function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+renderPulseList();
+renderMovers();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
